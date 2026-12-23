@@ -71,7 +71,7 @@ export default function App() {
     <div className="app-shell">
       <header className="app-header">
         <div className="brand">
-          <img src="/logo.png" alt="FitTrack logo" className="brand-logo" />
+          <img src={`${import.meta.env.BASE_URL}logo.png`} alt="FitTrack logo" className="brand-logo" />
           <div>
             <h1 className="brand-name">
               Fit<span>Track</span>

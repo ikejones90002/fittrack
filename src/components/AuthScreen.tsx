@@ -32,7 +32,7 @@ export default function AuthScreen({ onAuthed }: Props) {
     <div className="auth-wrap">
       <div className="card auth-card">
         <div className="brand auth-brand">
-          <img src="/logo.png" alt="FitTrack logo" className="brand-logo brand-logo-lg" />
+          <img src={`${import.meta.env.BASE_URL}logo.png`} alt="FitTrack logo" className="brand-logo brand-logo-lg" />
           <div>
             <h1 className="brand-name">
               Fit<span>Track</span>
