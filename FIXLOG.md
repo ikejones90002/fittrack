@@ -81,3 +81,30 @@ This document records the issues found in the initial FitTrack project, the chan
 2. **Lint (`npm run lint`)**: Passed with 0 errors and 0 warnings.
 3. **Full-stack API & asset smoke test**: Verified static frontend, `/logo.png`, `/logo.jpg`, `/favicon.png`, `/api/health`, `/api/auth/signup`, `/api/auth/me`, input validation (`400` on invalid date/empty distance), `PUT`/`GET /api/activity/today`, `PUT`/`GET /api/step-goal`, `POST`/`GET /api/workouts`, `GET /api/summary`, `/api/auth/logout`, and `/api/auth/login` against `prisma/dev.db` (test account cleaned up afterward).
 4. **Dev server & proxy test (`npm run dev` / `scripts/dev.mjs`)**: Verified Vite (`http://localhost:5173`) serves the app and logo assets and proxies `/api/health` to Express (`http://localhost:8787`), then exits cleanly.
+
+---
+
+## 4. Revision 2 — Follow-Up Diagnosis & Remaining Findings
+
+Re-verified current health (`npm run build` and `npm run lint` both pass with 0 errors and 0 warnings; `prisma/dev.db` is active). The app is in working condition, with the following secondary findings identified for optional cleanup/hardening:
+
+### Repo & Operational Hygiene
+- **Missing `.gitignore`**: No `.gitignore` exists at the project root, risking accidental commits of `.env`, `prisma/dev.db`, `node_modules/`, and `dist/`.
+- **Graceful shutdown**: `server/index.ts` / `server/routes.ts` does not close the HTTP server or call `prisma.$disconnect()` on `SIGINT`/`SIGTERM`.
+- **Generic package name**: `package.json` still uses `"name": "app"` instead of `"fittrack"`.
+
+### Backend & Schema Edge Cases
+- **Permissive email validation (`server/routes.ts`)**: `/api/auth/signup` only checks `email.includes("@")`, which accepts malformed addresses like `"@"` or `"user@"`.
+- **Concurrent signup race (`server/routes.ts`)**: Simultaneous signups for the same email can hit Prisma unique error `P2002` and return `500` instead of `409 Conflict`.
+- **Unused `Session` model (`prisma/schema.prisma`)**: `Session` is defined in the schema, while `server/auth.ts` uses stateless HMAC-signed cookies and never reads or writes `Session`.
+
+### Frontend UX Edge Cases
+- **Stale/expired session (`401`) handling**: If an API call returns `401` while on `Dashboard`, `WorkoutLog`, or `WeeklySummary`, the view displays `"Not signed in"` inline instead of returning the user to `AuthScreen`.
+- **7-day bar chart scaling (`WeeklySummary.tsx`)**: Bars render only for days that have `ActivityRecord` rows, so 1–2 logged days stretch across the full chart width instead of displaying all 7 days.
+- **Input upper bounds (`Dashboard.tsx`)**: `steps`, `calories`, and `distance` inputs omit `max` attributes matching server limits (`200000`, `100000`, `1000`), relying on server `400` responses.
+- **Footer/watermark spacing**: On small screens, the fixed-position `Spark103Watermark` badge can overlap the bottom footer text unless `.app-shell` includes extra bottom padding.
+
+### Unused Dependencies & Template Files
+- `bcryptjs` in `package.json` is unused (`server/auth.ts` uses Node's built-in `crypto.scryptSync`).
+- Unreferenced template assets remain: `public/favicon.svg`, `public/vite.svg`, `public/spark103-mark.png`, and `src/assets/react.svg`.
+
